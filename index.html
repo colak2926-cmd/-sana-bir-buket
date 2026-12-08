@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f9f0e8">
+<title>Size bir buket 💐</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+    padding: 18px; color: #411e32; font-family: system-ui, sans-serif;
+    background: radial-gradient(ellipse at 20% 15%, #fbd6d8, transparent 55%),
+                radial-gradient(ellipse at 90% 85%, #eed8ee, transparent 60%), #f9f0e8;
+  }
+  main {
+    width: min(100%, 460px); text-align: center; padding: 26px 20px;
+    border: 1px solid #fff; border-radius: 32px; background: #fffaf3bd;
+    box-shadow: 0 22px 70px #662f4620;
+  }
+  h1 { font: 500 clamp(2rem, 7vw, 3rem)/1.05 Georgia, serif; margin: 4px 0 8px; }
+  canvas { display: block; width: min(100%, 340px); height: auto; margin: 0 auto; }
+  canvas.bloom { animation: bloom .85s both cubic-bezier(.2,.8,.3,1); }
+  @keyframes bloom {
+    from { opacity: .15; transform: translateY(18px) scale(.85); }
+    to { opacity: 1; transform: none; }
+  }
+  button {
+    border: 0; border-radius: 100px; background: #812e53; color: #fff;
+    font: 650 1rem system-ui, sans-serif; padding: 13px 21px; cursor: pointer;
+  }
+  button:hover { background: #68203f; }
+  button:focus-visible { outline: 3px solid #b44b75; outline-offset: 4px; }
+  #note { margin: 15px auto 0; max-width: 29ch; line-height: 1.55; font-size: 1rem; }
+  @media (prefers-reduced-motion: reduce) { canvas.bloom { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Size bir buket</h1>
+  <canvas id="bouquet" width="720" height="680" role="img"
+          aria-label="Pembe, şeftali ve mor çiçeklerden, kurdeleyle bağlanmış bir buket">💐</canvas>
+  <button id="toggle" type="button" aria-expanded="false" aria-controls="note">Notu aç 💌</button>
+  <!-- Hediye notunu aşağıdaki satırdan değiştirebilirsin. -->
+  <p id="note" hidden>Seni seviyorum</p>
+</main>
+<script>
+  const canvas = document.getElementById('bouquet');
+  const ctx = canvas.getContext('2d');
+  const flowers = [
+    { x: 97, y: 133, size: 28, colors: ['#ffdba7', '#ed916d'], petals: 9 },
+    { x: 155, y: 78, size: 37, colors: ['#ffd1e0', '#d64e7f'], petals: 10 },
+    { x: 218, y: 100, size: 33, colors: ['#e9d0ff', '#9b6cc1'], petals: 9 },
+    { x: 274, y: 130, size: 31, colors: ['#ffd5ac', '#e98272'], petals: 10 },
+    { x: 123, y: 184, size: 33, colors: ['#f4ddff', '#9e70bd'], petals: 9 },
+    { x: 192, y: 155, size: 43, colors: ['#ffd4df', '#ce3b70'], petals: 11 },
+    { x: 245, y: 181, size: 30, colors: ['#fff0c0', '#e9a165'], petals: 9 }
+  ];
+
+  function shape(color, trace) {
+    ctx.beginPath();
+    trace();
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  function leaf(x, y, angle, length) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    const shade = ctx.createLinearGradient(0, -10, 0, 14);
+    shade.addColorStop(0, '#9eae75');
+    shade.addColorStop(1, '#456e58');
+    shape(shade, () => {
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(length * .5, -25, length, 0);
+      ctx.quadraticCurveTo(length * .5, 22, 0, 0);
+    });
+    ctx.restore();
+  }
+
+  function flower({ x, y, size, colors, petals }) {
+    ctx.save();
+    ctx.translate(x, y);
+    for (const layer of [1, .67, .39]) {
+      const radius = size * layer;
+      const petal = ctx.createLinearGradient(0, -radius, 0, 2);
+      petal.addColorStop(0, colors[0]);
+      petal.addColorStop(1, colors[1]);
+      ctx.rotate(.2);
+      for (let i = 0; i < petals; i++) {
+        ctx.rotate(2 * Math.PI / petals);
+        shape(petal, () => {
+          ctx.moveTo(0, 4);
+          ctx.bezierCurveTo(-radius * .65, -radius * .45, -radius * .38, -radius, 0, -radius);
+          ctx.bezierCurveTo(radius * .38, -radius, radius * .65, -radius * .45, 0, 4);
+        });
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      shape(i % 2 ? '#ffdb88' : '#945341', () =>
+        ctx.arc(Math.cos(angle) * 4, Math.sin(angle) * 4, 1.35, 0, Math.PI * 2));
+    }
+    ctx.restore();
+  }
+
+  if (ctx) {
+    ctx.scale(2, 2);
+    for (const {x, y} of flowers) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + (180 - x) * .6, 220, 176 + (x - 180) * .19, 318);
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#648266';
+      ctx.stroke();
+    }
+
+    for (const [x, y, angle, length] of [
+      [148, 201, -2.62, 77], [180, 144, -1.72, 82], [214, 174, -.79, 77],
+      [213, 216, -.28, 82], [141, 224, -2.95, 62], [229, 151, -1.11, 67],
+      [119, 164, -2.28, 61], [199, 237, -.19, 54]
+    ]) leaf(x, y, angle, length);
+
+    shape('#d8aa87', () => {
+      ctx.moveTo(75, 177);
+      ctx.lineTo(180, 224);
+      ctx.lineTo(288, 174);
+      ctx.lineTo(206, 310);
+      ctx.quadraticCurveTo(181, 327, 155, 307);
+    });
+    shape('#efc8a8', () => {
+      ctx.moveTo(75, 177);
+      ctx.quadraticCurveTo(131, 219, 221, 247);
+      ctx.lineTo(194, 318);
+      ctx.quadraticCurveTo(172, 323, 156, 309);
+    });
+    shape('#fbe0c5', () => {
+      ctx.moveTo(285, 180);
+      ctx.quadraticCurveTo(233, 229, 138, 258);
+      ctx.lineTo(176, 320);
+      ctx.quadraticCurveTo(196, 324, 206, 307);
+    });
+    flowers.forEach(flower);
+
+    const ribbon = ctx.createLinearGradient(0, 262, 0, 321);
+    ribbon.addColorStop(0, '#d47898');
+    ribbon.addColorStop(1, '#9d365f');
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.translate(180, 278);
+      ctx.scale(side, 1);
+      shape(ribbon, () => {
+        ctx.moveTo(0, -3);
+        ctx.bezierCurveTo(53, -45, 53, 21, 0, 4);
+      });
+      shape(ribbon, () => {
+        ctx.moveTo(1, 2);
+        ctx.quadraticCurveTo(19, 9, 35, 38);
+        ctx.lineTo(24, 35);
+        ctx.lineTo(19, 44);
+        ctx.quadraticCurveTo(13, 20, 1, 7);
+      });
+      ctx.restore();
+    }
+    shape('#a6436a', () => ctx.ellipse(180, 278, 8, 6, 0, 0, Math.PI * 2));
+    canvas.classList.add('bloom');
+  }
+
+  const toggle = document.getElementById('toggle');
+  const note = document.getElementById('note');
+  toggle.addEventListener('click', () => {
+    note.hidden = !note.hidden;
+    toggle.setAttribute('aria-expanded', String(!note.hidden));
+    toggle.textContent = note.hidden ? 'Notu aç 💌' : 'Notu kapat';
+  });
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<!doctype html>
+<<!doctype html>
 <html lang="tr">
 <head>
 <meta charset="utf-8">
@@ -20,11 +20,7 @@
   }
   h1 { font: 500 clamp(2rem, 7vw, 3rem)/1.05 Georgia, serif; margin: 4px 0 8px; }
   canvas { display: block; width: min(100%, 340px); height: auto; margin: 0 auto; }
-  canvas.bloom { animation: bloom .85s both cubic-bezier(.2,.8,.3,1); }
-  @keyframes bloom {
-    from { opacity: .15; transform: translateY(18px) scale(.85); }
-    to { opacity: 1; transform: none; }
-  }
+  [hidden] { display: none !important; }
   button {
     border: 0; border-radius: 100px; background: #812e53; color: #fff;
     font: 650 1rem system-ui, sans-serif; padding: 13px 21px; cursor: pointer;
@@ -32,17 +28,17 @@
   button:hover { background: #68203f; }
   button:focus-visible { outline: 3px solid #b44b75; outline-offset: 4px; }
   #note { margin: 15px auto 0; max-width: 29ch; line-height: 1.55; font-size: 1rem; }
-  @media (prefers-reduced-motion: reduce) { canvas.bloom { animation: none; } }
+  #note:focus { outline: none; }
 </style>
 </head>
 <body>
 <main>
   <h1>Size bir buket</h1>
-  <canvas id="bouquet" width="720" height="680" role="img"
+  <canvas id="bouquet" hidden width="720" height="680" role="img"
           aria-label="Pembe, şeftali ve mor çiçeklerden, kurdeleyle bağlanmış bir buket">💐</canvas>
-  <button id="toggle" type="button" aria-expanded="false" aria-controls="note">Notu aç 💌</button>
+  <button id="toggle" type="button" aria-controls="bouquet note">Buketi aç 💐</button>
   <!-- Hediye notunu aşağıdaki satırdan değiştirebilirsin. -->
-  <p id="note" hidden>Seni seviyorum</p>
+  <p id="note" tabindex="-1" hidden>Seni seviyorum</p>
 </main>
 <script>
   const canvas = document.getElementById('bouquet');
@@ -106,8 +102,13 @@
     ctx.restore();
   }
 
-  if (ctx) {
-    ctx.scale(2, 2);
+  const petalDuration = 550;
+  const flowerDelay = 180;
+  const bloomDuration = (flowers.length - 1) * flowerDelay + petalDuration;
+
+  function drawBouquet(elapsed) {
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, canvas.width / 2, canvas.height / 2);
     for (const {x, y} of flowers) {
       ctx.beginPath();
       ctx.moveTo(x, y);
@@ -143,7 +144,18 @@
       ctx.lineTo(176, 320);
       ctx.quadraticCurveTo(196, 324, 206, 307);
     });
-    flowers.forEach(flower);
+    flowers.forEach((bloom, index) => {
+      const progress = Math.min(1, (elapsed - index * flowerDelay) / petalDuration);
+      if (progress <= 0) return;
+
+      const scale = 1 - (1 - progress) ** 3;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, progress * 2);
+      ctx.translate(bloom.x, bloom.y);
+      ctx.scale(scale, scale);
+      flower({ ...bloom, x: 0, y: 0 });
+      ctx.restore();
+    });
 
     const ribbon = ctx.createLinearGradient(0, 262, 0, 321);
     ribbon.addColorStop(0, '#d47898');
@@ -166,15 +178,36 @@
       ctx.restore();
     }
     shape('#a6436a', () => ctx.ellipse(180, 278, 8, 6, 0, 0, Math.PI * 2));
-    canvas.classList.add('bloom');
   }
 
   const toggle = document.getElementById('toggle');
   const note = document.getElementById('note');
+
+  function revealNote() {
+    note.hidden = false;
+    note.focus({ preventScroll: true });
+  }
+
   toggle.addEventListener('click', () => {
-    note.hidden = !note.hidden;
-    toggle.setAttribute('aria-expanded', String(!note.hidden));
-    toggle.textContent = note.hidden ? 'Notu aç 💌' : 'Notu kapat';
+    toggle.hidden = true;
+    canvas.hidden = false;
+
+    if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (ctx) drawBouquet(bloomDuration);
+      revealNote();
+      return;
+    }
+
+    let startedAt;
+    function animate(now) {
+      startedAt ??= now;
+      const elapsed = now - startedAt;
+      drawBouquet(elapsed);
+      if (elapsed < bloomDuration) requestAnimationFrame(animate);
+      else revealNote();
+    }
+
+    requestAnimationFrame(animate);
   });
 </script>
 </body>
